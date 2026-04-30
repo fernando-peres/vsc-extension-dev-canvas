@@ -1,19 +1,46 @@
-// See https://go.microsoft.com/fwlink/?LinkId=733558
-// for the documentation about the tasks.json format
 {
 	"version": "2.0.0",
 	"tasks": [
 		{
-			"type": "npm",
-			"script": "watch",
-			"problemMatcher": "$tsc-watch",
-			"isBackground": true,
+			"label": "esbuild compile",
+			"type": "shell",
+			"command": "node scripts/build.mjs",
+			"group": {
+				"kind": "build",
+				"isDefault": true
+			},
 			"presentation": {
-				"reveal": "never"
+				"reveal": "silent"
+			},
+			"problemMatcher": []
+		},
+		{
+			"label": "esbuild watch",
+			"type": "shell",
+			"command": "node scripts/build.mjs --watch",
+			"isBackground": true,
+			"problemMatcher": {
+				"owner": "esbuild",
+				"pattern": {
+					"regexp": "^(.*):(\\d+):(\\d+): (error|warning): (.*)$",
+					"file": 1,
+					"line": 2,
+					"column": 3,
+					"severity": 4,
+					"message": 5
+				},
+				"background": {
+					"activeOnStart": true,
+					"beginsPattern": "\\[watch\\]",
+					"endsPattern": "\\[watch\\] build finished"
+				}
 			},
 			"group": {
 				"kind": "build",
 				"isDefault": true
+			},
+			"presentation": {
+				"reveal": "silent"
 			}
 		}
 	]

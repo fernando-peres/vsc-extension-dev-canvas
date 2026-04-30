@@ -1,0 +1,44 @@
+# Cursor configuration for this project
+
+# Running Code
+
+This project uses **npm** as the package manager.
+
+## Common commands
+
+| Task | Command |
+|------|---------|
+| Install dependencies | `npm install` |
+| Compile (one-shot) | `npm run compile` |
+| Watch mode | `npm run watch` |
+| Lint | `npm run lint` |
+| Test | `npm test` |
+| Production build | `npm run vscode:prepublish` |
+
+> To launch the extension in debug mode, press **F5** in VSCode. This compiles and opens a new Extension Development Host window.
+
+# Pre-commit
+
+When you complete your work, run lint and type check before committing:
+
+```bash
+npm run lint && npx tsc --noEmit
+```
+
+If there are errors, fix them before committing.
+
+## When task is completed
+
+When you finish a task, inform in Claude Code extensions or CLI.
+
+Print:
+
+══════════════════════════════════════════════════════════
+
+                           🤖
+
+         Claude  -   All tasks executed successfully
+
+                           ✅
+
+══════════════════════════════════════════════════════════

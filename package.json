@@ -1,40 +1,145 @@
 {
   "name": "dev-canvas",
-  "displayName": "dev-canvas",
-  "description": "Canvas to specify system design",
-  "version": "0.0.1",
+  "displayName": "DDD Canvas",
+  "publisher": "dev-canvas",
+  "description": "Parse your codebase, curate DDD artifacts on interactive canvases, and export Mermaid diagrams, Markdown specs, and AI agent context files.",
+  "version": "0.1.0",
   "engines": {
-    "vscode": "^1.118.0"
+    "vscode": "^1.85.0"
   },
   "categories": [
+    "Visualization",
     "Other"
   ],
-  "activationEvents": [],
+  "activationEvents": [
+    "onStartupFinished",
+    "workspaceContains:**/__spec/ddd.config.json"
+  ],
   "main": "./out/extension.js",
   "contributes": {
     "commands": [
       {
-        "command": "dev-canvas.helloWorld",
-        "title": "Hello World"
+        "command": "dev-canvas.openCanvas",
+        "title": "DDD Canvas: Open Canvas",
+        "icon": "$(layout)"
+      },
+      {
+        "command": "dev-canvas.newCanvas",
+        "title": "DDD Canvas: New Canvas",
+        "icon": "$(add)"
+      },
+      {
+        "command": "dev-canvas.refreshArtifacts",
+        "title": "DDD Canvas: Refresh Artifacts",
+        "icon": "$(refresh)"
+      },
+      {
+        "command": "dev-canvas.addToCanvas",
+        "title": "Add to Canvas",
+        "icon": "$(add)"
+      },
+      {
+        "command": "dev-canvas.exportMermaid",
+        "title": "DDD Canvas: Export → Mermaid"
+      },
+      {
+        "command": "dev-canvas.exportMarkdown",
+        "title": "DDD Canvas: Export → Markdown Spec"
+      },
+      {
+        "command": "dev-canvas.exportCtx",
+        "title": "DDD Canvas: Export → .ctx.md (Agent Context)"
+      },
+      {
+        "command": "dev-canvas.viewAsCanvas",
+        "title": "Open as Canvas",
+        "icon": "$(layers)"
+      },
+      {
+        "command": "dev-canvas.viewAsText",
+        "title": "Open as JSON",
+        "icon": "$(file-text)"
       }
-    ]
+    ],
+    "views": {
+      "explorer": [
+        {
+          "id": "devCanvas.componentExplorer",
+          "name": "DDD Artifacts",
+          "icon": "$(symbol-class)",
+          "contextualTitle": "DDD Artifacts"
+        }
+      ]
+    },
+    "customEditors": [
+      {
+        "viewType": "devCanvas.canvasEditor",
+        "displayName": "DDD Canvas",
+        "selector": [
+          { "filenamePattern": "*.canvas.json" }
+        ],
+        "priority": "default"
+      }
+    ],
+    "menus": {
+      "view/title": [
+        {
+          "command": "dev-canvas.refreshArtifacts",
+          "when": "view == devCanvas.componentExplorer",
+          "group": "navigation"
+        },
+        {
+          "command": "dev-canvas.newCanvas",
+          "when": "view == devCanvas.componentExplorer",
+          "group": "navigation"
+        }
+      ],
+      "editor/title": [
+        {
+          "command": "dev-canvas.viewAsCanvas",
+          "when": "resourceFilename =~ /\\.canvas\\.json$/ && activeCustomEditorId != 'devCanvas.canvasEditor'",
+          "group": "navigation"
+        },
+        {
+          "command": "dev-canvas.viewAsText",
+          "when": "activeCustomEditorId == 'devCanvas.canvasEditor'",
+          "group": "navigation"
+        }
+      ],
+      "view/item/context": [
+        {
+          "command": "dev-canvas.addToCanvas",
+          "when": "view == devCanvas.componentExplorer && viewItem == dddArtifact",
+          "group": "inline"
+        }
+      ]
+    }
   },
   "scripts": {
-    "vscode:prepublish": "npm run compile",
-    "compile": "tsc -p ./",
-    "watch": "tsc -watch -p ./",
+    "vscode:prepublish": "node scripts/build.mjs --production",
+    "compile": "node scripts/build.mjs",
+    "watch": "node scripts/build.mjs --watch",
     "pretest": "npm run compile && npm run lint",
     "lint": "eslint src",
     "test": "vscode-test"
   },
-  "devDependencies": {
-    "@types/vscode": "^1.118.0",
-    "@types/mocha": "^10.0.10",
-    "@types/node": "22.x",
-    "typescript-eslint": "^8.56.1",
-    "eslint": "^9.39.3",
+  "dependencies": {
+    "@xyflow/react": "^12.6.4",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
     "typescript": "^5.9.3",
+    "zustand": "^5.0.4"
+  },
+  "devDependencies": {
+    "@types/node": "22.x",
+    "@types/mocha": "^10.0.10",
+    "@types/react": "^18.3.21",
+    "@types/react-dom": "^18.3.7",
+    "@types/vscode": "^1.118.0",
     "@vscode/test-cli": "^0.0.12",
-    "@vscode/test-electron": "^2.5.2"
+    "@vscode/test-electron": "^2.5.2",
+    "esbuild": "^0.25.0",
+    "eslint": "^9.39.3",
+    "typescript-eslint": "^8.56.1"
   }
 }
