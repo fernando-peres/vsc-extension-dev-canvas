@@ -53,7 +53,7 @@ export class CanvasManager {
     }
     const panel = vscode.window.createWebviewPanel(
       'devCanvas',
-      `DDD: ${canvasName}`,
+      `DT: ${canvasName}`,
       vscode.ViewColumn.One,
       {
         enableScripts: true,
@@ -113,7 +113,7 @@ export class CanvasManager {
   addArtifactToActive(artifact: DddArtifact): void {
     const panel = [...this.panels.values()][0];
     if (!panel) {
-      vscode.window.showWarningMessage('DDD Canvas: Open a canvas first.');
+      vscode.window.showWarningMessage('Design-Thoughts: Open a canvas first.');
       return;
     }
     panel.webview.postMessage({ type: 'ADD_NODE', artifact });
@@ -122,7 +122,7 @@ export class CanvasManager {
   async exportActive(format: 'mermaid' | 'markdown' | 'ctx'): Promise<void> {
     const entries = [...this.panels.entries()];
     if (entries.length === 0) {
-      vscode.window.showWarningMessage('DDD Canvas: No canvas is open.');
+      vscode.window.showWarningMessage('Design-Thoughts: No canvas is open.');
       return;
     }
     const [canvasName] = entries[0];
@@ -155,7 +155,7 @@ export class CanvasManager {
         if (existing) { clearTimeout(existing); }
         const timer = setTimeout(() => {
           this.persistence.save(msg.canvas).catch(e => {
-            vscode.window.showErrorMessage(`DDD Canvas: Failed to save canvas: ${e}`);
+            vscode.window.showErrorMessage(`Design-Thoughts: Failed to save canvas: ${e}`);
           });
           this.saveTimers.delete(canvasName);
         }, 500);

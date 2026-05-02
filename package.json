@@ -1,6 +1,6 @@
 {
   "name": "dev-canvas",
-  "displayName": "DDD Canvas",
+  "displayName": "Design-Thoughts",
   "publisher": "dev-canvas",
   "description": "Parse your codebase, curate DDD artifacts on interactive canvases, and export Mermaid diagrams, Markdown specs, and AI agent context files.",
   "version": "0.1.0",
@@ -20,17 +20,17 @@
     "commands": [
       {
         "command": "dev-canvas.openCanvas",
-        "title": "DDD Canvas: Open Canvas",
+        "title": "DT: Open Canvas",
         "icon": "$(layout)"
       },
       {
         "command": "dev-canvas.newCanvas",
-        "title": "DDD Canvas: New Canvas",
+        "title": "DT: New Canvas",
         "icon": "$(add)"
       },
       {
         "command": "dev-canvas.refreshArtifacts",
-        "title": "DDD Canvas: Refresh Artifacts",
+        "title": "DT: Refresh Artifacts",
         "icon": "$(refresh)"
       },
       {
@@ -40,15 +40,15 @@
       },
       {
         "command": "dev-canvas.exportMermaid",
-        "title": "DDD Canvas: Export → Mermaid"
+        "title": "DT: Export → Mermaid"
       },
       {
         "command": "dev-canvas.exportMarkdown",
-        "title": "DDD Canvas: Export → Markdown Spec"
+        "title": "DT: Export → Markdown Spec"
       },
       {
         "command": "dev-canvas.exportCtx",
-        "title": "DDD Canvas: Export → .ctx.md (Agent Context)"
+        "title": "DT: Export → .ctx.md (Agent Context)"
       },
       {
         "command": "dev-canvas.viewAsCanvas",
@@ -65,16 +65,16 @@
       "explorer": [
         {
           "id": "devCanvas.componentExplorer",
-          "name": "DDD Artifacts",
+          "name": "DT Artifacts",
           "icon": "$(symbol-class)",
-          "contextualTitle": "DDD Artifacts"
+          "contextualTitle": "DT Artifacts"
         }
       ]
     },
     "customEditors": [
       {
         "viewType": "devCanvas.canvasEditor",
-        "displayName": "DDD Canvas",
+        "displayName": "Design-Thoughts",
         "selector": [
           { "filenamePattern": "*.canvas.json" }
         ],

@@ -29,7 +29,7 @@ interface CanvasStore {
   setArtifacts: (artifacts: DddArtifact[]) => void;
   updateArtifact: (artifact: DddArtifact) => void;
   addNodeFromArtifact: (artifact: DddArtifact, position?: { x: number; y: number }) => void;
-  addManualNode: (className: string, role: DddRole, language: 'typescript' | 'javascript' | 'python', fields: DddField[], methods: DddMethod[], position?: { x: number; y: number }) => void;
+  addManualNode: (className: string, role: DddRole, language: 'typescript' | 'javascript' | 'python', fields: DddField[], methods: DddMethod[], position?: { x: number; y: number }, dtoKind?: 'request' | 'response' | 'event' | 'generic') => void;
   updateNodeData: (nodeId: string, patch: Partial<CanvasNodeData>) => void;
   updateEdgeData: (edgeId: string, patch: Partial<CanvasEdgeData>) => void;
   onNodesChange: (changes: NodeChange<CanvasNode>[]) => void;
@@ -97,7 +97,7 @@ export const useCanvasStore = create<CanvasStore>((set, get) => ({
     set({ artifacts: map, nodes });
   },
 
-  addManualNode: (className, role, language, fields, methods, position) => {
+  addManualNode: (className, role, language, fields, methods, position, dtoKind) => {
     const node: CanvasNode = {
       id: nextId(className),
       type: 'dddNode',
@@ -115,6 +115,7 @@ export const useCanvasStore = create<CanvasStore>((set, get) => ({
         genericParams: [],
         implementsInterfaces: [],
         enumValues: [],
+        dtoKind,
       },
     };
     set(state => ({ nodes: [...state.nodes, node], isDirty: true }));

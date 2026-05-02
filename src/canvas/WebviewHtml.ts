@@ -37,7 +37,7 @@ export function generateHtml(
   <meta charset="UTF-8">
   <meta http-equiv="Content-Security-Policy" content="${csp}">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>DDD Canvas: ${escapeHtml(canvasName)}</title>
+  <title>Design-Thoughts: ${escapeHtml(canvasName)}</title>
   <link rel="stylesheet" href="${xyflowCssUri}">
   <link rel="stylesheet" href="${cssUri}">
 </head>

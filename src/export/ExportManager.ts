@@ -16,7 +16,7 @@ export class ExportManager {
   async export(canvas: CanvasState, format: 'mermaid' | 'markdown' | 'ctx'): Promise<void> {
     const exportsDir = this.configManager.getExportsDir(canvas.name);
     if (!exportsDir) {
-      vscode.window.showErrorMessage('DDD Canvas: No workspace folder open.');
+      vscode.window.showErrorMessage('Design-Thoughts: No workspace folder open.');
       return;
     }
 
@@ -51,7 +51,7 @@ export class ExportManager {
       await vscode.commands.executeCommand('markdown.showPreviewToSide', outputUri);
     } else {
       const action = await vscode.window.showInformationMessage(
-        `DDD Canvas: Exported ${filename}`,
+        `Design-Thoughts: Exported ${filename}`,
         'Open File'
       );
       if (action === 'Open File') {

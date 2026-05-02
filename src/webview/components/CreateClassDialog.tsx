@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { DddRole, DddField, DddMethod } from '../../types/index';
+import type { DddRole, DddField, DddMethod, CanvasNodeData } from '../../types/index';
 
 const ALL_ROLES: DddRole[] = [
   'Class', 'Entity', 'ValueObject', 'Aggregate', 'AggregateRoot',
@@ -9,10 +9,11 @@ const ALL_ROLES: DddRole[] = [
 ];
 
 type Language = 'typescript' | 'javascript' | 'python';
+type DtoKind = 'request' | 'response' | 'event' | 'generic';
 
 interface Props {
   onClose: () => void;
-  onAdd: (className: string, role: DddRole, language: Language, fields: DddField[], methods: DddMethod[]) => void;
+  onAdd: (className: string, role: DddRole, language: Language, fields: DddField[], methods: DddMethod[], dtoKind?: DtoKind) => void;
 }
 
 interface FieldRow { name: string; type: string; optional: boolean }
@@ -22,6 +23,7 @@ export function CreateClassDialog({ onClose, onAdd }: Props) {
   const [className, setClassName] = useState('');
   const [role, setRole] = useState<DddRole>('Class');
   const [language, setLanguage] = useState<Language>('typescript');
+  const [dtoKind, setDtoKind] = useState<DtoKind>('generic');
   const [fields, setFields] = useState<FieldRow[]>([{ name: '', type: '', optional: false }]);
   const [methods, setMethods] = useState<MethodRow[]>([{ name: '', returnType: 'void', visibility: 'public' }]);
   const [error, setError] = useState('');
@@ -52,7 +54,7 @@ export function CreateClassDialog({ onClose, onAdd }: Props) {
         isAbstract: false, isStatic: false, isAsync: false, isOverride: false,
         genericParams: [], decorators: [],
       }));
-    onAdd(className.trim(), role, language, cleanFields, cleanMethods);
+    onAdd(className.trim(), role, language, cleanFields, cleanMethods, role === 'Dto' ? dtoKind : undefined);
   };
 
   return (
@@ -88,6 +90,18 @@ export function CreateClassDialog({ onClose, onAdd }: Props) {
             </select>
           </div>
         </div>
+
+        {role === 'Dto' && (
+          <div className="dialog-field">
+            <label className="dialog-label">DTO Kind</label>
+            <select className="dialog-select" value={dtoKind} onChange={e => setDtoKind(e.target.value as DtoKind)}>
+              <option value="request">Request</option>
+              <option value="response">Response</option>
+              <option value="event">Event</option>
+              <option value="generic">Generic</option>
+            </select>
+          </div>
+        )}
 
         <div className="dialog-field">
           <label className="dialog-label">Fields</label>

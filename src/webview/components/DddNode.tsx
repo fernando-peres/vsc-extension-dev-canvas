@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Handle, Position, NodeResizer, useReactFlow, type NodeProps } from '@xyflow/react';
-import type { CanvasNode, DddField, DddMethod, DddRole } from '../../types/index';
+import type { CanvasNode, DddField, DddMethod, DddRole, ValidationRule } from '../../types/index';
 import { useCanvasStore } from '../store/canvasStore';
 
 const ALL_ROLES: DddRole[] = [
@@ -27,6 +27,13 @@ const LANG_BADGE: Record<string, { label: string; cls: string }> = {
 };
 
 const VIS_PREFIX: Record<string, string> = { public: '+', protected: '#', private: '-' };
+
+const DTO_KIND_LABEL: Record<string, string> = {
+  request: 'req', response: 'res', event: 'evt', generic: 'gen',
+};
+const DTO_KIND_CLASS: Record<string, string> = {
+  request: 'dto-badge--req', response: 'dto-badge--res', event: 'dto-badge--evt', generic: 'dto-badge--gen',
+};
 
 const nodrag = { onMouseDown: (e: React.MouseEvent) => e.stopPropagation() };
 
@@ -95,9 +102,29 @@ export function DddNode({ id, data, selected }: NodeProps<CanvasNode>) {
   const isEnum = data.isEnum as boolean | undefined;
   const isInterface = data.isInterface as boolean | undefined;
   const isAbstract = data.isAbstract as boolean | undefined;
+  const dtoKind = data.dtoKind as string | undefined;
   const genericSuffix = (data.genericParams as string[] | undefined)?.length
     ? `<${(data.genericParams as string[]).join(', ')}>`
     : '';
+
+  const removeValidationRule = (fieldIdx: number, ruleIdx: number) => {
+    const fields = (data.fields as DddField[]).map((f, fi) => {
+      if (fi !== fieldIdx) return f;
+      return { ...f, validationRules: f.validationRules.filter((_, ri) => ri !== ruleIdx) };
+    });
+    updateNodeData(id, { fields });
+  };
+
+  const addValidationRule = (fieldIdx: number, decorator: string) => {
+    const trimmed = decorator.trim();
+    if (!trimmed) return;
+    const rule: ValidationRule = { decorator: trimmed.startsWith('@') ? trimmed : `@${trimmed}` };
+    const fields = (data.fields as DddField[]).map((f, fi) => {
+      if (fi !== fieldIdx) return f;
+      return { ...f, validationRules: [...f.validationRules, rule] };
+    });
+    updateNodeData(id, { fields });
+  };
 
   return (
     <div className={`ddd-node${selected ? ' ddd-node--selected' : ''}${isAbstract ? ' ddd-node--abstract' : ''}`}>
@@ -191,6 +218,11 @@ export function DddNode({ id, data, selected }: NodeProps<CanvasNode>) {
               onClick={() => setEditingLang(true)}
             >lang?</span>
           )}
+          {dtoKind && (
+            <span className={`ddd-node__dto-badge ${DTO_KIND_CLASS[dtoKind] ?? ''}`}>
+              {DTO_KIND_LABEL[dtoKind] ?? dtoKind}
+            </span>
+          )}
           <button
             className="ddd-node__delete-btn"
             title="Delete node"
@@ -240,6 +272,30 @@ export function DddNode({ id, data, selected }: NodeProps<CanvasNode>) {
                   ?
                 </label>
                 <button className="ddd-node__rm-btn" title="Remove" onClick={() => removeField(i)}>✕</button>
+                {f.validationRules.length > 0 && (
+                  <span className="ddd-node__chips">
+                    {f.validationRules.map((r, ri) => (
+                      <span key={ri} className="validation-chip">
+                        {r.decorator}
+                        <button
+                          className="validation-chip__rm"
+                          onClick={e => { e.stopPropagation(); removeValidationRule(i, ri); }}
+                        >✕</button>
+                      </span>
+                    ))}
+                  </span>
+                )}
+                <input
+                  className="ddd-node__input ddd-node__input--rule"
+                  placeholder="@Rule"
+                  title="Type decorator name and press Enter to add validation rule"
+                  onKeyDown={e => {
+                    if (e.key === 'Enter') {
+                      addValidationRule(i, (e.target as HTMLInputElement).value);
+                      (e.target as HTMLInputElement).value = '';
+                    }
+                  }}
+                />
               </div>
             ) : (
               <div key={i} className="ddd-node__row ddd-node__row--clickable" onClick={() => setEditingField(i)} title="Click to edit">
@@ -247,6 +303,20 @@ export function DddNode({ id, data, selected }: NodeProps<CanvasNode>) {
                   {f.isReadonly ? '~' : f.optional ? '?' : '+'} {f.name}:
                 </span>
                 <span className="ddd-node__type"> {f.type}</span>
+                {f.validationRules.length > 0 && (
+                  <span className="ddd-node__chips">
+                    {f.validationRules.map((r, ri) => (
+                      <span key={ri} className="validation-chip">
+                        {r.decorator}{r.args?.length ? `(${r.args.join(',')})` : ''}
+                        <button
+                          className="validation-chip__rm"
+                          onClick={e => { e.stopPropagation(); removeValidationRule(i, ri); }}
+                          title="Remove rule"
+                        >✕</button>
+                      </span>
+                    ))}
+                  </span>
+                )}
                 <button className="ddd-node__rm-btn ddd-node__rm-btn--hover" onClick={e => { e.stopPropagation(); removeField(i); }} title="Remove">✕</button>
               </div>
             )

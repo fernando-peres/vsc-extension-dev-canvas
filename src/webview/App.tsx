@@ -18,10 +18,12 @@ import { UmlEdge } from './components/UmlEdge';
 import { CreateClassDialog } from './components/CreateClassDialog';
 import { ComponentPalette } from './components/ComponentPalette';
 import { CodeView } from './components/CodeView';
+import { CodePreviewPanel, type PreviewFile } from './components/CodePreviewPanel';
+import { NodeContextMenu } from './components/NodeContextMenu';
 import { useCanvasStore } from './store/canvasStore';
 import { useCanvasMessages } from './hooks/useCanvasMessages';
 import { useVsCodeApi } from './hooks/useVsCodeApi';
-import type { DddRole, DddField, DddMethod, RelationshipType, CanvasNode, CanvasEdge } from '../types/index';
+import type { DddRole, DddField, DddMethod, RelationshipType, CanvasNode, CanvasEdge, GeneratedFileMsg } from '../types/index';
 
 const nodeTypes: NodeTypes = { dddNode: DddNode as NodeTypes['dddNode'] };
 const edgeTypes: EdgeTypes = { umlEdge: UmlEdge as EdgeTypes['umlEdge'] };
@@ -76,15 +78,24 @@ function UmlMarkerDefs() {
   );
 }
 
+interface ContextMenuState {
+  nodeId: string;
+  nodeLabel: string;
+  hasSourceFile: boolean;
+  x: number;
+  y: number;
+}
+
 interface CanvasContentProps {
   showCreateClass: boolean;
   setShowCreateClass: (v: boolean) => void;
-  handleAddClass: (className: string, role: DddRole, language: 'typescript' | 'javascript' | 'python', fields: DddField[], methods: DddMethod[]) => void;
+  handleAddClass: (className: string, role: DddRole, language: 'typescript' | 'javascript' | 'python', fields: DddField[], methods: DddMethod[], dtoKind?: 'request' | 'response' | 'event' | 'generic') => void;
   defaultEdgeType: RelationshipType;
   onEdgeTypeChange: (t: RelationshipType) => void;
+  onNodeContextMenu: (state: ContextMenuState) => void;
 }
 
-function CanvasContent({ showCreateClass, setShowCreateClass, handleAddClass, defaultEdgeType, onEdgeTypeChange }: CanvasContentProps) {
+function CanvasContent({ showCreateClass, setShowCreateClass, handleAddClass, defaultEdgeType, onEdgeTypeChange, onNodeContextMenu }: CanvasContentProps) {
   const { screenToFlowPosition } = useReactFlow();
   const {
     nodes,
@@ -142,6 +153,19 @@ function CanvasContent({ showCreateClass, setShowCreateClass, handleAddClass, de
     addManualNode(role, role, 'typescript', [], [], position);
   }, [screenToFlowPosition, addManualNode]);
 
+  const handleNodeContextMenu = useCallback((e: React.MouseEvent, node: CanvasNode) => {
+    e.preventDefault();
+    const artifactId = String(node.data.artifactId ?? '');
+    const hasSourceFile = artifactId !== '' && !artifactId.startsWith('manual-');
+    onNodeContextMenu({
+      nodeId: node.id,
+      nodeLabel: String(node.data.label),
+      hasSourceFile,
+      x: e.clientX,
+      y: e.clientY,
+    });
+  }, [onNodeContextMenu]);
+
   return (
     <div style={{ flex: 1, display: 'flex', flexDirection: 'row', overflow: 'hidden' }}>
       <ComponentPalette activeEdgeType={defaultEdgeType} onEdgeTypeChange={onEdgeTypeChange} />
@@ -159,6 +183,7 @@ function CanvasContent({ showCreateClass, setShowCreateClass, handleAddClass, de
           edgesReconnectable={true}
           onDrop={onDrop}
           onDragOver={onDragOver}
+          onNodeContextMenu={handleNodeContextMenu}
           connectionMode={ConnectionMode.Loose}
           connectionLineStyle={{ stroke: 'var(--vscode-editor-foreground, #aaa)', strokeWidth: 1.5 }}
           selectionOnDrag={true}
@@ -202,14 +227,22 @@ const EDGE_OPTIONS: { type: RelationshipType; label: string; symbol: string }[] 
 
 export function App() {
   const vscode = useVsCodeApi();
-  const { canvasName, addManualNode } = useCanvasStore();
+  const { canvasName, addManualNode, deleteSelected: storeDeleteSelected, nodes } = useCanvasStore();
   const deleteSelected = useCanvasStore(s => s.deleteSelected);
 
   const [showCreateClass, setShowCreateClass] = useState(false);
   const [viewMode, setViewMode] = useState<'canvas' | 'code'>('canvas');
   const [defaultEdgeType, setDefaultEdgeType] = useState<RelationshipType>('dependency');
+  const [contextMenu, setContextMenu] = useState<ContextMenuState | null>(null);
+  const [previewFiles, setPreviewFiles] = useState<PreviewFile[]>([]);
+  const [previewOpen, setPreviewOpen] = useState(false);
 
-  useCanvasMessages();
+  const handleCodePreview = useCallback((files: GeneratedFileMsg[]) => {
+    setPreviewFiles(files.map(f => ({ label: f.label, language: f.language, content: f.content, targetPath: f.suggestedPath })));
+    setPreviewOpen(true);
+  }, []);
+
+  useCanvasMessages({ onCodePreview: handleCodePreview });
 
   const handleExport = useCallback((format: 'mermaid' | 'markdown' | 'ctx') => {
     vscode.postMessage({ type: 'EXPORT', format });
@@ -220,20 +253,54 @@ export function App() {
     role: DddRole,
     language: 'typescript' | 'javascript' | 'python',
     fields: DddField[],
-    methods: DddMethod[]
+    methods: DddMethod[],
+    dtoKind?: 'request' | 'response' | 'event' | 'generic'
   ) => {
-    addManualNode(className, role, language, fields, methods);
+    addManualNode(className, role, language, fields, methods, undefined, dtoKind);
     setShowCreateClass(false);
   }, [addManualNode]);
+
+  const handleGenerateCode = useCallback((nodeId: string) => {
+    vscode.postMessage({ type: 'GENERATE_CODE', nodeIds: [nodeId] });
+  }, [vscode]);
+
+  const handleApply = useCallback((index: number, path: string) => {
+    const file = previewFiles[index];
+    if (!file) return;
+    vscode.postMessage({ type: 'APPLY_CODE', files: [{ content: file.content, path }] });
+  }, [vscode, previewFiles]);
+
+  const handleApplyAll = useCallback((files: PreviewFile[]) => {
+    vscode.postMessage({ type: 'APPLY_CODE', files: files.map(f => ({ content: f.content, path: f.targetPath })) });
+  }, [vscode]);
+
+  const handleDeleteNode = useCallback((nodeId: string) => {
+    storeDeleteSelected();
+    // Ensure the target node is selected and deleted
+    const node = nodes.find(n => n.id === nodeId);
+    if (node && !node.selected) {
+      deleteSelected();
+    }
+  }, [storeDeleteSelected, deleteSelected, nodes]);
+
+  const handleOpenFile = useCallback((nodeId: string) => {
+    const node = nodes.find(n => n.id === nodeId);
+    if (!node) return;
+    const artifactId = String(node.data.artifactId ?? '');
+    if (artifactId && !artifactId.startsWith('manual-')) {
+      const filePath = artifactId.split('@')[1] ?? '';
+      if (filePath) vscode.postMessage({ type: 'OPEN_FILE', filePath });
+    }
+  }, [nodes, vscode]);
 
   const activeEdgeOption = EDGE_OPTIONS.find(o => o.type === defaultEdgeType)!;
 
   return (
-    <div style={{ width: '100%', height: '100%', display: 'flex', flexDirection: 'column' }}>
+    <div style={{ width: '100%', height: '100%', display: 'flex', flexDirection: 'column', position: 'relative' }}>
       <UmlMarkerDefs />
 
       <div className="canvas-toolbar">
-        <span className="canvas-toolbar__title">DDD: {canvasName}</span>
+        <span className="canvas-toolbar__title">DT: {canvasName}</span>
         <div className="canvas-toolbar__toggle">
           <button
             className={`canvas-toggle-btn${viewMode === 'canvas' ? ' canvas-toggle-btn--active' : ''}`}
@@ -277,10 +344,33 @@ export function App() {
             handleAddClass={handleAddClass}
             defaultEdgeType={defaultEdgeType}
             onEdgeTypeChange={setDefaultEdgeType}
+            onNodeContextMenu={setContextMenu}
           />
         </ReactFlowProvider>
       ) : (
         <CodeView />
+      )}
+
+      {contextMenu && (
+        <NodeContextMenu
+          nodeId={contextMenu.nodeId}
+          nodeLabel={contextMenu.nodeLabel}
+          hasSourceFile={contextMenu.hasSourceFile}
+          position={{ x: contextMenu.x, y: contextMenu.y }}
+          onGenerateCode={() => handleGenerateCode(contextMenu.nodeId)}
+          onOpenFile={() => handleOpenFile(contextMenu.nodeId)}
+          onDelete={() => handleDeleteNode(contextMenu.nodeId)}
+          onClose={() => setContextMenu(null)}
+        />
+      )}
+
+      {previewOpen && previewFiles.length > 0 && (
+        <CodePreviewPanel
+          files={previewFiles}
+          onClose={() => setPreviewOpen(false)}
+          onApply={handleApply}
+          onApplyAll={handleApplyAll}
+        />
       )}
     </div>
   );

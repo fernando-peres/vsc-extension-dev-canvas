@@ -1,9 +1,14 @@
 import { useEffect, useRef } from 'react';
-import type { ExtToWebMsg } from '../../types/index';
+import type { ExtToWebMsg, GeneratedFileMsg } from '../../types/index';
 import { useCanvasStore } from '../store/canvasStore';
 import { useVsCodeApi } from './useVsCodeApi';
 
-export function useCanvasMessages() {
+interface Options {
+  onCodePreview?: (files: GeneratedFileMsg[]) => void;
+  onCodeApplied?: (paths: string[]) => void;
+}
+
+export function useCanvasMessages(options?: Options) {
   const vscode = useVsCodeApi();
   const { loadCanvas, updateArtifact, addNodeFromArtifact, setArtifacts, getSnapshot, isDirty, markClean } = useCanvasStore();
 
@@ -29,11 +34,17 @@ export function useCanvasMessages() {
         case 'ALL_ARTIFACTS':
           setArtifacts(msg.artifacts);
           break;
+        case 'CODE_PREVIEW':
+          options?.onCodePreview?.(msg.files);
+          break;
+        case 'CODE_APPLIED':
+          options?.onCodeApplied?.(msg.paths);
+          break;
       }
     };
     window.addEventListener('message', handler);
     return () => window.removeEventListener('message', handler);
-  }, [loadCanvas, updateArtifact, addNodeFromArtifact, setArtifacts]);
+  }, [loadCanvas, updateArtifact, addNodeFromArtifact, setArtifacts, options?.onCodePreview, options?.onCodeApplied]);
 
   // Send CANVAS_CHANGED when dirty (debounced via store's isDirty flag)
   const timerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);

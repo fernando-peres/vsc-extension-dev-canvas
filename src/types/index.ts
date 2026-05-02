@@ -102,6 +102,7 @@ export interface CanvasNodeData extends Record<string, unknown> {
   implementsInterfaces?: string[];
   enumValues?: string[];
   module?: string;
+  dtoKind?: 'request' | 'response' | 'event' | 'generic';
 }
 
 export interface CanvasNode {
@@ -141,23 +142,48 @@ export interface CanvasState {
   updatedAt: string;
 }
 
+export interface GeneratorTsConfig {
+  framework: 'nestjs' | 'express' | 'plain';
+  outputDir: string;
+}
+
+export interface GeneratorPyConfig {
+  style: 'pydantic' | 'dataclass';
+  outputDir: string;
+}
+
+export interface GeneratedFileMsg {
+  label: string;
+  language: 'typescript' | 'python';
+  content: string;
+  suggestedPath: string;
+}
+
 export interface DddConfig {
   language?: ('typescript' | 'javascript' | 'python')[];
   include?: string[];
   exclude?: string[];
   pythonPath?: string;
   roles?: { pattern: string; role: DddRole }[];
+  generator?: {
+    typescript?: GeneratorTsConfig;
+    python?: GeneratorPyConfig;
+  };
 }
 
 export type ExtToWebMsg =
   | { type: 'LOAD_CANVAS'; canvas: CanvasState; artifacts: DddArtifact[] }
   | { type: 'ARTIFACT_UPDATED'; artifact: DddArtifact }
   | { type: 'ADD_NODE'; artifact: DddArtifact; position?: { x: number; y: number } }
-  | { type: 'ALL_ARTIFACTS'; artifacts: DddArtifact[] };
+  | { type: 'ALL_ARTIFACTS'; artifacts: DddArtifact[] }
+  | { type: 'CODE_PREVIEW'; files: GeneratedFileMsg[] }
+  | { type: 'CODE_APPLIED'; paths: string[] };
 
 export type WebToExtMsg =
   | { type: 'CANVAS_CHANGED'; canvas: CanvasState }
   | { type: 'REQUEST_ARTIFACTS' }
   | { type: 'OPEN_FILE'; filePath: string; line?: number }
   | { type: 'EXPORT'; format: 'mermaid' | 'markdown' | 'ctx' }
-  | { type: 'READY' };
+  | { type: 'READY' }
+  | { type: 'GENERATE_CODE'; nodeIds: string[] }
+  | { type: 'APPLY_CODE'; files: Array<{ content: string; path: string }> };

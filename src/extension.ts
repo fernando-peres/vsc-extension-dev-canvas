@@ -7,7 +7,7 @@ import { CanvasManager } from './canvas/CanvasManager';
 
 function requireWorkspace(): boolean {
   if (!vscode.workspace.workspaceFolders?.length) {
-    vscode.window.showWarningMessage('DDD Canvas: Open a folder first (File → Open Folder).');
+    vscode.window.showWarningMessage('Design-Thoughts: Open a folder first (File → Open Folder).');
     return false;
   }
   return true;
@@ -25,7 +25,7 @@ export function activate(context: vscode.ExtensionContext): void {
 
     if (!parserRegistry) {
       if (vscode.workspace.workspaceFolders!.length > 1) {
-        vscode.window.showWarningMessage('DDD Canvas: Multi-root workspaces use the first folder only.');
+        vscode.window.showWarningMessage('Design-Thoughts: Multi-root workspaces use the first folder only.');
       }
       const configManager = ConfigManager.getInstance(context);
       configManager.ensureSpecDir();

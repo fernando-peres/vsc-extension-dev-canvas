@@ -90,7 +90,7 @@ export class ParserRegistry {
     private readonly configManager: ConfigManager,
     private readonly context: vscode.ExtensionContext
   ) {
-    this.outputChannel = vscode.window.createOutputChannel('DDD Canvas Parser');
+    this.outputChannel = vscode.window.createOutputChannel('Design-Thoughts');
     context.subscriptions.push(this.outputChannel);
     this.pythonParser = new PythonParser(undefined, context.extensionPath, this.outputChannel);
   }
@@ -151,7 +151,7 @@ export class ParserRegistry {
     const config = await this.configManager.getConfig();
     const workspaceRoot = this.configManager.getWorkspaceRoot();
     if (!workspaceRoot) {
-      vscode.window.showWarningMessage('DDD Canvas: No workspace folder is open.');
+      vscode.window.showWarningMessage('Design-Thoughts: No workspace folder is open.');
       return;
     }
 

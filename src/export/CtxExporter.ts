@@ -33,7 +33,7 @@ export function toCtxMd(canvas: CanvasState, artifactMap: Map<string, DddArtifac
     `artifacts: ${nodeArtifacts.length}`,
     '---',
     '',
-    `# DDD Context: ${canvas.name}`,
+    `# Design-Thoughts Context: ${canvas.name}`,
     '',
     '## Bounded Context Summary',
     '',
